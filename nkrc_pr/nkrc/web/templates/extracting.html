@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% block body %}
+<div class="card"><h1>Reading your documents…</h1>
+<p class="sub" id="step">Starting…</p>
+<p><b id="sec">0</b> s &nbsp;·&nbsp; the AI step is limited to about 70 seconds, then whatever was found is shown.</p>
+<form method="post" action="{{ url_for('extract_cancel', jid=jid) }}"><button class="ghost">Skip - open an empty form now</button></form>
+<p class="small mute">Your computer stays responsive: reading happens in the background.</p></div>
+<script>
+(function(){
+  var jid={{ jid|tojson }}, st="{{ url_for('extract_status', jid=jid) }}", res="{{ url_for('extract_result', jid=jid) }}";
+  function tick(){
+    fetch(st).then(function(r){return r.json()}).then(function(j){
+      document.getElementById('sec').textContent=j.seconds||0;
+      if(j.step) document.getElementById('step').textContent=j.step;
+      if(j.state==='done'){location.href=res;return}
+      if(j.state==='error'){document.getElementById('step').textContent='Could not read the documents: '+j.error+' - use the empty form.';return}
+      if(j.state==='gone'){location.href="{{ url_for('home') }}";return}
+      setTimeout(tick,1000);
+    }).catch(function(){setTimeout(tick,2000)});
+  }
+  tick();
+})();
+</script>{% endblock %}

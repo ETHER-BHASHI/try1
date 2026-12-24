@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<h1>Create a Payment Release from an ES</h1>
+<p class="mute">These Expenditure Sanctions are finished and have no Payment Release yet. Pick one — its data is carried over.</p>
+<div class="card" style="margin-bottom:16px">
+{% if waiting %}<table style="width:100%;border-collapse:collapse"><thead><tr><th align=left>ES number</th><th align=left>Publisher</th><th align=left>Invoice</th><th align=left>Parts</th><th></th></tr></thead><tbody>
+{% for r in waiting %}<tr><td style="padding:8px">{{ r.es.es_number }}<div class="mute" style="font-size:12px">{{ r.es.es_date }}</div></td><td>{{ r.publisher }}</td><td>{{ r.invoice_no or '–' }}</td>
+<td>{% for p,a in r.amounts.items() if a %}{{ p }} {{ r.currency }} {{ '{:,.2f}'.format(a) }}<br>{% endfor %}</td>
+<td><a class="btn sm" href="/hub/es/{{ r.es.id }}/create-pr">Create PR →</a></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="mute" style="margin:0">No finished ES is waiting. <a href="/es/new">Create an Expenditure Sanction</a> first, or start from a scanned ES below.</p>{% endif %}</div>
+<div class="card"><b>The ES was made outside this system?</b> <a href="/pr/">Upload the signed ES scan + the invoice</a> — the PR is filled from the PDFs, and it is linked to an ES here automatically if the ES number or invoice number matches.</div>
+{% endblock %}

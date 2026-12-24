@@ -1,0 +1,90 @@
+{
+  "_readme": "Edit this file (or use the in-app Settings page) to correct any office-specific wording. Nothing here is hard-coded into the program logic -- it is all merged into the document at generation time. {vendor}, {publisher}, {year}, {amount_usd}, {amount_inr}, {budget_head}, {other_institutes} etc. are placeholders substituted automatically; you may add plain text around them.",
+
+  "consortium_name": "National Knowledge Resource Consortium (NKRC)",
+  "coordinator_name": "Mr Mukesh A Pund",
+
+  "issuing_office": {
+    "name_hindi": "सीएसआईआर- राष्ट्रीय विज्ञान संचार एवं नीति अनुसंधान संस्थान",
+    "name_english": "CSIR-National Institute of Science Communication and Policy Research",
+    "address_lines": [
+      "विज्ञान सूचना भवन / Vigyan Suchna Bhawan",
+      "Digital Information Resources Division"
+    ],
+    "eoffice_default_classification": "C-1",
+    "priority_default": "Most Urgent"
+  },
+
+  "institutes": {
+    "CSIR": {
+      "display_name": "CSIR",
+      "full_name": "Council of Scientific & Industrial Research",
+      "es_number_pattern": "NKRC/08({serial})/CSIR/{year}/ES",
+      "budget_head_prefix": "P-07108",
+      "project_code": "CRA002601",
+      "budget_head_full_description": "P-07108 (Procurement/ Development of Computer Software/ Database)",
+      "project_title": "CSIR NKRC",
+      "approving_authority_title": "Director, CSIR-NIScPR",
+      "director_line": "Director, CSIR-NIScPR is kindly requested to approve the proposal and sanction the expenditure of",
+      "lab_count_suffix": "#",
+      "signatories": [
+        {"title": "Coordinator, NKRC", "role": "coordinator"},
+        {"title": "HEAD,PME", "role": "head_pme"},
+        {"title": "CoFA/F&AO", "role": "finance_concurrence"},
+        {"title": "Director, CSIR-NIScPR", "role": "final_approval"}
+      ],
+      "standard_clauses": [
+        "It is approved by the NKRC Negotiation Committee that \"As prevailing practices in CSIR laboratories, the invoices may be processed without signing of separate agreements, for lab level subscriptions.\"",
+        "It is approved by the NKRC Negotiation Committee that the above payment will be made in Indian Rs. Equivalent to USD amount on date of invoice."
+      ],
+      "separate_processing_note": "The Payment of CSIR Labs ({budget_head}) for the subscription year {year} has been processed separately, Copy Attached.",
+      "expenditure_met_from_line": "The Expenditure shall be met from {budget_head_full_description} under project titled {project_title} ({project_code}) for CSIR labs.",
+      "submission_line": "Submitted for concurrence of CoFA/F&AO and subsequent approval and sanction of the Director, please."
+    },
+    "DST": {
+      "display_name": "DST",
+      "full_name": "Department of Science and Technology",
+      "es_number_pattern": "NKRC/08({serial})/DST/{year}/ES",
+      "budget_head_prefix": "P-90807 (DST)",
+      "approving_authority_title": "EDIT ME: e.g. Head/Nodal Officer, DST Institutes",
+      "director_line": "EDIT ME: approval-request sentence addressed to the DST approving authority",
+      "lab_count_suffix": "#",
+      "signatories": [
+        {"title": "Coordinator, NKRC", "role": "coordinator"},
+        {"title": "EDIT ME: DST finance concurrence title", "role": "finance_concurrence"},
+        {"title": "EDIT ME: DST final approval title", "role": "final_approval"}
+      ],
+      "standard_clauses": [
+        "EDIT ME: insert the DST-specific NKRC Negotiation Committee clause(s) here, in the same style as the CSIR clauses.",
+        "It is approved by the NKRC Negotiation Committee that the above payment will be made in Indian Rs. Equivalent to USD amount on date of invoice."
+      ],
+      "separate_processing_note": "The Payment of DST Institutes ({budget_head}) for the subscription year {year} has been processed separately, Copy Attached.",
+      "expenditure_met_from_line": "The Expenditure shall be met from {budget_head} for DST institutes.",
+      "submission_line": "EDIT ME: DST submission/routing line, if different from CSIR's."
+    },
+    "MoES": {
+      "display_name": "MoES",
+      "full_name": "Ministry of Earth Sciences",
+      "es_number_pattern": "NKRC/08({serial})/MoES/{year}/ES",
+      "budget_head_prefix": "P-90807 (MoES)",
+      "approving_authority_title": "EDIT ME: e.g. Head/Nodal Officer, MoES Labs",
+      "director_line": "EDIT ME: approval-request sentence addressed to the MoES approving authority",
+      "lab_count_suffix": "",
+      "signatories": [
+        {"title": "Coordinator, NKRC", "role": "coordinator"},
+        {"title": "EDIT ME: MoES finance concurrence title", "role": "finance_concurrence"},
+        {"title": "EDIT ME: MoES final approval title", "role": "final_approval"}
+      ],
+      "standard_clauses": [
+        "EDIT ME: insert the MoES-specific NKRC Negotiation Committee clause(s) here.",
+        "It is approved by the NKRC Negotiation Committee that the above payment will be made in Indian Rs. Equivalent to USD amount on date of invoice."
+      ],
+      "separate_processing_note": "The Payment of MoES Labs ({budget_head}) for the subscription year {year} has been processed separately, Copy Attached.",
+      "expenditure_met_from_line": "The Expenditure shall be met from {budget_head} for MoES labs.",
+      "submission_line": "EDIT ME: MoES submission/routing line, if different from CSIR's."
+    }
+  },
+
+  "gst_reimbursement_clause": "* The GST amount has already been paid by {vendor} to the Indian Tax Authority, Govt. of India it has to be reimbursed to {vendor} - GST payment proof enclosed.",
+  "exchange_rate_clause": "** Exchange rate used by {vendor}. For e-Invoice dated {invoice_date} and STATE BANK OF INDIA Card Rate details dated {invoice_date} enclosed."
+}

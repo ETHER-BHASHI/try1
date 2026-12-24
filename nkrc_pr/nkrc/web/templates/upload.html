@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% block body %}
+<div class="card"><h1>Create a payment release (PR)</h1>
+<p class="sub">Upload the approved Expenditure Sanction (ES) and the publisher's invoice. Ollama reads them and pre-fills the form; you review, save, and generate.</p>
+<form method="post" action="{{ url_for('do_extract') }}" enctype="multipart/form-data" onsubmit="this.querySelector('button').disabled=true">
+<div class="grid"><div><label>Year</label><select name="year">{% for y in years %}<option {{ 'selected' if y==this_year }}>{{ y }}</option>{% endfor %}</select></div>
+<div class="s2"></div>
+<div class="drop"><label>ES (expenditure sanction) PDF</label><input type="file" name="es" accept=".pdf"></div>
+<div class="drop"><label>Invoice PDF</label><input type="file" name="invoice" accept=".pdf"></div>
+<div class="drop"><label>Forex-rate proof / GST proof (optional)</label><input type="file" name="forex" accept=".pdf"></div></div>
+<div class="actions"><button>Extract and review →</button></div>
+<div class="spin mute">Reading the documents - this runs in the background and stops after about a minute; you can skip it any time.</div></form></div>
+<div class="card"><h2>Ollama</h2>
+{% if status.ok %}<p><span class="status ok"></span>Connected to {{ cfg.url }} · {{ status.models|length }} model(s) installed</p>
+<p class="small">Text model: <b>{{ status.text or 'none' }}</b> · Vision model (for scanned PDFs): <b>{{ status.vision or 'none - run  ollama pull qwen2.5vl:7b' }}</b>. Change under Settings.</p>
+{% else %}<p><span class="status bad"></span>{{ status.error }}</p>
+<p class="small">You can still use <a href="{{ url_for('record_new') }}">manual entry</a>; text-based invoices are also read without AI.</p>{% endif %}</div>
+{% if recent %}<div class="card"><h2>Recent records</h2><table><tr><th>Year</th><th>Publisher</th><th>Invoice</th><th>Status</th><th></th></tr>
+{% for r in recent %}<tr><td>{{ r.year }}</td><td>{{ r.publisher_name }}</td><td>{{ r.invoice_number }}</td><td><span class="tag {{ 'g' if r.status=='generated' }}">{{ r.status }}</span></td><td><a href="{{ url_for('record_edit',rid=r.id) }}">open</a></td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

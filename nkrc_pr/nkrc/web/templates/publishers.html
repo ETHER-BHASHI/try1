@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% block body %}
+<div class="card"><h1>Publishers</h1><p class="sub">The publisher list fills the bank details and defaults on the form. The Pub ID is the number in the file number, e.g. NKRC/08(<b>14</b>)/CSIR/2026/PR.</p>
+<table><tr><th>ID</th><th>Name</th><th>Pay To</th><th>Default</th><th></th></tr>
+{% for p in pubs %}<tr style="{{ 'opacity:.55' if not p.active }}"><td>{{ p.pub_id }}</td><td>{{ p.name }}</td><td>{{ p.pay_to }}</td><td class="small">{{ p.default_currency }} · {{ p.default_payment_mode }} · {{ p.default_gst_treatment }} {{ p.default_gst_rate }}%</td><td><a href="?edit={{ p.pub_id }}">edit</a></td></tr>{% endfor %}</table></div>
+<div class="card"><h2>{{ 'Edit publisher ' ~ sel.pub_id if sel else 'Add publisher' }}</h2>
+{% set s = sel or {} %}<form method="post"><div class="grid">
+<div><label>Pub ID</label><input name="pub_id" value="{{ s.pub_id or '' }}" placeholder="auto ({{ next_id }})" {{ 'readonly' if sel }}></div>
+<div class="s2"><label>Name (as printed in the PR)</label><input name="name" value="{{ s.name or '' }}" required></div>
+<div><label>File name stem</label><input name="file_slug" value="{{ s.file_slug or '' }}" placeholder="auto"></div>
+<div class="s2"><label>Pay To</label><input name="pay_to" value="{{ s.pay_to or '' }}"></div>
+<div class="s3"><label>Address</label><input name="address" value="{{ s.address or '' }}"></div>
+<div class="s2"><label>Bank Account Name</label><input name="bank_account_name" value="{{ s.bank_account_name or '' }}"></div><div><label>Bank Account Holder</label><input name="bank_account_holder" value="{{ s.bank_account_holder or '' }}"></div>
+<div><label>Bank Address</label><input name="bank_address" value="{{ s.bank_address or '' }}"></div><div><label>Bank Number</label><input name="bank_number" value="{{ s.bank_number or '' }}"></div><div><label>ABA / IFSC</label><input name="aba_number" value="{{ s.aba_number or '' }}"></div>
+<div><label>Sort Code / BIC</label><input name="sort_code_bic" value="{{ s.sort_code_bic or '' }}"></div><div><label>Fax / Tax Info</label><input name="fax_tax_info" value="{{ s.fax_tax_info or '' }}"></div><div><label>Aliases (; separated)</label><input name="aliases" value="{{ s.aliases or '' }}"></div>
+<div><label>Default currency</label><select name="default_currency"><option value=""></option>{% for c in currencies %}<option {{ 'selected' if s.default_currency==c }}>{{ c }}</option>{% endfor %}</select></div>
+<div><label>Default payment mode</label><select name="default_payment_mode">{% for k,v in payment_modes.items() %}<option value="{{ k }}" {{ 'selected' if s.default_payment_mode==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>Default GST treatment</label><select name="default_gst_treatment">{% for k,v in gst_treatments.items() %}<option value="{{ k }}" {{ 'selected' if s.default_gst_treatment==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>Default GST %</label><input name="default_gst_rate" value="{{ s.default_gst_rate if s.default_gst_rate is not none else '' }}"></div>
+<div><label>Default file series</label><input name="default_series" value="{{ s.default_series or 'CSIR' }}"></div>
+<div class="chk"><input type="checkbox" name="active" id="act" {{ 'checked' if (not sel) or s.active }}><label for="act" style="margin:0">Active</label></div>
+<div class="s3"><label>Notes</label><input name="notes" value="{{ s.notes or '' }}"></div></div>
+<div class="actions"><button>Save publisher</button>{% if sel %}<a class="btn sec" href="{{ url_for('publishers') }}">Cancel</a>{% endif %}</div></form></div>{% endblock %}

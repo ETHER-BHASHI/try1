@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}NKRC PR Generator{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='nkrc-dark.css') }}"></head><body>
+<nav>{% if hub_on %}<a href="{{ request.script_root.rsplit('/',1)[0] }}/" style="font-weight:700">&#8962; Home</a>{% endif %}<b>NKRC · Payment Release</b>
+<a href="{{ url_for('home') }}" class="{{ 'on' if request.endpoint in ('home','do_extract') }}">New PR from ES + invoice</a>
+<a href="{{ url_for('record_new') }}">Manual entry</a><a href="{{ url_for('records') }}" class="{{ 'on' if request.endpoint=='records' }}">All records</a>
+<a href="{{ url_for('publishers') }}">Publishers</a><a href="{{ url_for('settings') }}">Settings</a></nav>
+<script>window.NKRC_BASE="{{ request.script_root }}";</script>
+<main>{% if hub_link %}<div class="flash ok">{{ hub_link.label }} <a href="{{ hub_link.url }}">{{ hub_link.link_text }}</a></div>{% endif %}{% with msgs=get_flashed_messages(with_categories=true) %}{% for c,m in msgs %}<div class="flash {{ c }}">{{ m }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}</main></body></html>

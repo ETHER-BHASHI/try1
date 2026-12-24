@@ -1,0 +1,104 @@
+{% extends "base.html" %}{% block body %}
+<style>
+.start{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0 22px}@media(max-width:760px){.start{grid-template-columns:1fr}}
+.tile{display:flex;flex-direction:column;gap:8px;border-radius:var(--r);padding:22px;border:1px solid var(--line);background:var(--card);position:relative}
+.tile .no{position:absolute;right:18px;top:12px;font-size:44px;font-weight:800;opacity:.12}
+.tile.es{border-top:5px solid var(--es)}.tile.pr{border-top:5px solid var(--pr)}
+.tile h2{font-size:21px;margin:0}.tile .go{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tile.es .btn{background:var(--es);color:#2b1f06}.tile.pr .btn{background:var(--pr);color:#0b2417}
+.flow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:13px;margin:0 0 6px}
+.pill{border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px}@media(max-width:900px){.lanes{grid-template-columns:repeat(2,1fr)}}
+.lane{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.lane.on{outline:2px solid var(--brand)}.lane .n{font-size:30px;font-weight:800;line-height:1.1}.lane small{color:var(--mute)}
+.s-es_draft{background:#252c38;color:#aab4c3}.s-es_done{background:var(--es-bg);color:var(--es)}.s-pr_draft{background:var(--brand2);color:var(--brand)}.s-pr_done{background:var(--pr-bg);color:var(--pr)}
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-bottom:22px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bar .t{flex:1;background:var(--line);border-radius:6px;height:14px;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--es)}.bar .t i.d{background:var(--pr)}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+#tbl td:nth-child(2){min-width:150px}#tbl td:nth-child(4){min-width:150px}#tbl td:nth-child(8){min-width:150px}#tbl td:last-child{min-width:130px;max-width:200px}#tbl select{max-width:140px}#tbl{font-size:14px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.seq{display:flex;gap:3px}.seq i{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}.seq i.on{background:var(--pr)}.seq i.na{background:transparent;border:1px dashed var(--mute)}
+.kpis{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:12px;margin:0 0 22px}@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.kpi small{color:var(--mute);display:block}.kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+.kpi.main{border-top:4px solid var(--pr)}.kpi.main .v{font-size:34px;color:var(--pr)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}.warn{color:var(--warn);font-size:12px}
+input[type=search]{width:100%;max-width:340px}input[type=search],select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px;align-items:center}
+</style>
+<h1>What do you want to do?</h1>
+<p class="mute" style="margin-top:0">The Expenditure Sanction (ES) comes first; the Payment Release (PR) is made from it. Everything below is linked, so nothing is typed twice.</p>
+<div class="start">
+ <div class="tile es"><span class="no">1</span><h2>Expenditure Sanction</h2>
+  <div class="mute">Start from the Minutes, PO and invoice. Review the data, then generate the ES (Excel).</div>
+  <div class="flow"><span>Minutes / PO / Invoice</span>→<span>Review</span>→<b>ES</b></div>
+  <div class="go"><a class="btn" href="/es/new">+ New Expenditure Sanction</a><a href="/es/">Open ES history</a>
+   <span class="mute">{{ d.counts.es_draft }} in progress</span></div></div>
+ <div class="tile pr"><span class="no">2</span><h2>Payment Release</h2>
+  <div class="mute">Made from an approved ES: publisher, invoice, amounts and ES number come across by themselves.</div>
+  <div class="flow"><b>ES</b>→<span>Invoice &amp; forex</span>→<span>PR + OM + certificates</span></div>
+  <div class="go"><a class="btn" href="/hub/pr-start">Create PR from an ES{% if waiting %} ({{ waiting|length }} waiting){% endif %}</a>
+   <a href="/pr/">Start from a scanned ES + invoice</a><a href="/pr/records">All PRs</a></div></div>
+</div>
+
+<div class="kpis">
+ <div class="kpi main"><small>Total amount spent · final, in INR</small><div class="v">{{ d.money.spent|inr }}</div>
+  <small>{{ d.counts.pr_done }} Payment Release(s) generated · of which GST {{ d.money.spent_gst|inr }}</small></div>
+ <div class="kpi"><small>PR drafted, not generated yet</small><div class="v">{{ d.money.pending|inr }}</div><small>{{ d.counts.pr_draft }} in progress</small></div>
+ <div class="kpi"><small>ES done, PR not made (estimate)</small><div class="v">{{ d.money.sanctioned|inr }}</div><small>{{ d.counts.es_done }} waiting</small></div>
+ <div class="kpi"><small>Total committed</small><div class="v">{{ (d.money.spent + d.money.pending + d.money.sanctioned)|inr }}</div><small>spent + drafted + sanctioned</small></div>
+</div>
+<p class="mute" style="margin:-10px 0 18px;font-size:13px">“Spent” = the final INR amount (invoice + GST, rounded to the rupee, at the PR's exchange rate) of every PR part that has been generated. The ES-only figure is an estimate at the ES exchange rate.</p>
+
+<div class="lanes" id="lanes">
+{% for key,label in stages %}<button class="lane" data-stage="{{ key }}"><div class="n">{{ d.counts[key] }}</div><div>{{ label }}</div><small>click to filter</small></button>{% endfor %}
+</div>
+
+<div class="two">
+ <div class="card"><h2>By year</h2>
+  {% for y,v in d.years.items() %}<div class="bar"><span style="width:46px">{{ y }}</span><span class="t"><i style="width:{{ (v.total / (d.rows|length or 1) * 100) | round }}%"></i></span><span style="min-width:170px;text-align:right">{{ v.done }}/{{ v.total }} PR done · <b>{{ v.spent|inr }}</b></span></div>{% else %}<span class="mute">Nothing yet.</span>{% endfor %}</div>
+ <div class="card"><h2>Spent by part <small class="mute">(final INR)</small></h2>
+  <table><thead><tr><th></th><th class="n">Spent</th><th class="n">PR drafted</th><th class="n">ES only (est.)</th></tr></thead>
+  {% for part in parts %}{% set b=d.money.by_part[part] %}<tr><td><b>{{ part }}</b></td><td class="n"><b>{{ b.spent|inr }}</b></td><td class="n">{{ b.pending|inr if b.pending else '–' }}</td><td class="n">{{ b.sanctioned|inr if b.sanctioned else '–' }}</td></tr>{% endfor %}</table>
+  {% if d.n_warn %}<p class="warn" style="margin:10px 0 0;font-size:13px">⚠ {{ d.n_warn }} linked purchase(s) have ES / PR differences — see the warnings in the list.</p>{% endif %}</div>
+</div>
+
+<div class="card"><h2>All purchases <small class="mute">(ES → PR, newest first)</small></h2>
+<div class="tools"><input type="search" id="q" placeholder="Search publisher, invoice, ES number…" >
+ <select id="yr"><option value="">All years</option>{% for y in d.years %}<option>{{ y }}</option>{% endfor %}</select>
+ <button class="btn ghost sm" id="clear" type="button">Show all</button></div>
+<div style="overflow-x:auto"><table id="tbl"><thead><tr><th>Stage</th><th>Publisher</th><th>Year</th><th>ES</th><th>Invoice</th><th>Amounts (ex-GST)</th><th>Final amount (INR)</th><th>Payment Release</th><th></th></tr></thead><tbody>
+{% for r in d.rows %}{% set e=r.es %}
+<tr data-stage="{{ r.stage }}" data-year="{{ r.year }}" data-text="{{ (r.publisher ~ ' ' ~ r.invoice_no ~ ' ' ~ (e.es_number if e else '') ~ ' ' ~ (r.prs[0].es_number if r.prs else ''))|lower }}">
+ <td><span class="pill s-{{ r.stage }}">{{ stages|selectattr(0,'equalto',r.stage)|map(attribute=1)|first }}</span>
+  <div class="seq" title="ES drafted · ES done · PR started · PR generated" style="margin-top:6px">{% for s in r.steps %}<i class="{{ 'on' if s else ('na' if s is none else '') }}"></i>{% endfor %}</div></td>
+ <td><b>{{ r.publisher }}</b>{% if e and e.vendor and e.vendor != e.publisher %}<div class="mute" style="font-size:12px">via {{ e.vendor }}</div>{% endif %}</td>
+ <td>{{ r.year }}</td>
+ <td>{% if e %}<div>{{ e.es_number or '(not generated)' }}</div><div class="mute" style="font-size:12px">{{ e.es_date }}</div>{% else %}<span class="mute">{{ r.prs[0].es_number or 'no ES in this system' }}</span>{% endif %}</td>
+ <td>{{ r.invoice_no or '–' }}</td>
+ <td class="n">{% for part in parts %}{% if r.amounts[part] %}{{ part }} {{ r.currency }} {{ r.amounts[part]|money }}<br>{% endif %}{% endfor %}</td>
+ <td class="n">{% if r.inr.spent %}<b style="color:var(--pr)">{{ r.inr.spent|inr }}</b><div class="mute" style="font-size:12px">spent</div>{% endif %}{% if r.inr.pending %}<div>{{ r.inr.pending|inr }}</div><div class="mute" style="font-size:12px">PR not generated</div>{% endif %}{% if r.inr.sanctioned %}<div>≈ {{ r.inr.sanctioned|inr }}</div><div class="mute" style="font-size:12px">sanctioned (est.)</div>{% endif %}{% if not (r.inr.spent or r.inr.pending or r.inr.sanctioned) %}<span class="mute">–</span>{% endif %}</td>
+ <td>{% for p in r.prs %}<div><a href="/pr/record/{{ p.id }}">PR #{{ p.id }}</a> <span class="pill {{ 's-pr_done' if p.status=='generated' else 's-pr_draft' }}">{{ p.status }}</span>
+   {% if p.status!='generated' %}<form method="post" action="/hub/pr/{{ p.id }}/generate" style="display:inline"><button class="btn sm" title="Make the final PR PDF now">Generate PR</button></form>{% endif %}
+   {% for f in p.files %}{% if f.pdf %}<a href="/pr/file/{{ f.gid }}/pdf" target="_blank">{{ f.part }} PDF</a> {% endif %}{% endfor %}
+   {% if e and e.done %}<a href="/hub/compare/{{ e.id }}/{{ p.id }}" class="mute">compare</a>
+   <form method="post" action="/hub/unlink" style="display:inline"><input type="hidden" name="pr_id" value="{{ p.id }}"><button class="btn ghost sm" title="Unlink this PR from the ES">unlink</button></form>{% endif %}</div>
+  {% else %}<span class="mute">–</span>{% endfor %}
+  {% for w in r.warn %}<div class="warn">⚠ {{ w }}</div>{% endfor %}</td>
+ <td><div class="acts">
+  {% if e %}<a class="btn ghost sm" href="{{ '/es/result/%d'|format(e.id) if e.done else '/es/review/%d'|format(e.id) }}">{{ 'Open ES' if e.done else 'Continue ES' }}</a>
+   {% if e.has_xlsx %}<a class="btn ghost sm" href="/es/download/{{ e.id }}/xlsx">Excel</a>{% endif %}
+   {% if e.done and not r.prs %}<a class="btn sm" href="/hub/es/{{ e.id }}/create-pr">Create PR →</a>{% endif %}
+  {% elif r.prs %}
+   <form method="post" action="/hub/link" id="unlinked" style="display:flex;gap:4px"><input type="hidden" name="pr_id" value="{{ r.prs[0].id }}">
+    <select name="es_id" required><option value="">Link to ES…</option>{% for x in d.es_list if x.done %}<option value="{{ x.id }}">{{ x.es_number }} · {{ x.publisher }}</option>{% endfor %}</select><button class="btn ghost sm">Link</button></form>
+  {% endif %}</div></td></tr>
+{% else %}<tr><td colspan="9" class="mute" style="padding:24px">Nothing here yet. Start with <a href="/es/new">a new Expenditure Sanction</a>.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<script>
+const rows=[...document.querySelectorAll('#tbl tbody tr[data-stage]')];let stage='';
+function f(){const q=document.getElementById('q').value.toLowerCase(),y=document.getElementById('yr').value;
+ rows.forEach(r=>r.hidden=!((!stage||r.dataset.stage===stage)&&(!y||r.dataset.year===y)&&(!q||r.dataset.text.includes(q))));
+ document.querySelectorAll('.lane').forEach(l=>l.classList.toggle('on',l.dataset.stage===stage));}
+document.querySelectorAll('.lane').forEach(l=>l.onclick=()=>{stage=(stage===l.dataset.stage)?'':l.dataset.stage;f();});
+document.getElementById('q').oninput=f;document.getElementById('yr').onchange=f;
+document.getElementById('clear').onclick=()=>{stage='';document.getElementById('q').value='';document.getElementById('yr').value='';f();};
+</script>{% endblock %}

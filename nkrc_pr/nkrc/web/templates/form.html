@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% macro fld(name,label,type='text',cls='',ph='',ro=False) -%}
+<div class="{{ cls }}"><label for="{{ name }}">{{ label }}</label>
+<input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ rec.get(name)|num }}" placeholder="{{ ph }}"
+ class="{{ 'ai' if name in sources else '' }}" {{ 'readonly' if ro }} {% if name in sources %}title="Filled from {{ sources[name] }} - please verify"{% endif %} {% if type=='number' %}step="any"{% endif %}></div>
+{%- endmacro %}
+{% macro est_table(rows) -%}
+<table class="est"><tbody>{% for row in rows %}<tr>{% for c in row %}<td rowspan="{{ c.rs }}" colspan="{{ c.cs }}"><textarea rows="{{ [c.t.count('\n')+1,1]|max }}" data-b="{{ 1 if c.b else '' }}" data-a="{{ c.a or '' }}">{{ c.t }}</textarea></td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{%- endmacro %}
+{% block body %}
+{% set made = generated|selectattr('pdf_path')|list %}{% if record_id %}<div class="card" style="border-left:4px solid {{ '#3fb68b' if made else '#d29a2e' }}">
+{% if made %}<b>Final PR generated.</b>
+{% for g in made %}{% if g.pdf_path %} <a class="btn" target="_blank" href="{{ url_for('file_download',gid=g.id,kind='pdf') }}">Open {{ g.part }} PDF</a>{% endif %}{% endfor %}
+<a href="#files">all generated files ↓</a>
+{% else %}<b>This is still a draft - the final PR PDF has not been made yet.</b>
+<form method="post" action="{{ url_for('record_generate',rid=record_id) }}" style="display:inline"><button class="btn">Generate the final PR PDF now</button></form>{% endif %}</div>{% endif %}
+
+<div class="card"><h1>{% if record_id %}Record #{{ record_id }} · {{ rec.year }}{% elif from_ai %}Review extracted data{% else %}New record{% endif %}</h1>
+{% if from_ai %}<p class="sub">Yellow fields were filled by the AI / PDF text. Check every figure against the ES and invoice before saving.</p>{% endif %}
+{% for w in warnings %}<div class="warn">{{ w }}</div>{% endfor %}<div id="pv-warn"></div>
+{% if rec.deleted_at %}<div class="warn">This record is hidden (soft-deleted). <form method="post" action="{{ url_for('record_restore',rid=record_id) }}" style="display:inline"><button class="btn sec">Restore</button></form></div>{% endif %}
+<form id="prform" method="post" action="{{ url_for('record_save') }}">
+<input type="hidden" name="record_id" value="{{ record_id or '' }}">{% for d in doc_ids %}<input type="hidden" name="doc_id" value="{{ d }}">{% endfor %}
+<div class="grid">
+{{ fld('year','Year','number') }}{{ fld('financial_year','Financial Year','text',ph='e.g. 2024-25') }}
+<div><label>Select Existing Publisher</label><select id="pub_select" name="_pub_select" class="{{ 'ai' if 'pub_id' in sources }}">
+<option value="">— choose —</option>{% for p in publishers %}<option value="{{ p.pub_id }}" {{ 'selected' if rec.pub_id==p.pub_id }}>{{ p.name }}</option>{% endfor %}</select></div>
+<div class="s2"><label>Or Enter New Publisher</label><input name="new_publisher" value="{{ rec.get('new_publisher_name','') }}" placeholder="only if not in the list - a Pub ID is assigned automatically"></div>
+<div><label>Pub ID</label><input name="pub_id" value="{{ rec.pub_id or '' }}" class="{{ 'ai' if 'pub_id' in sources }}"></div>
+<input type="hidden" name="publisher_name" value="{{ rec.publisher_name or '' }}">
+{{ fld('pay_to','Pay To','text','s2') }}{{ fld('publisher_address','Publisher Address') }}
+{{ fld('bank_account_name','Bank Account Name','text','s2') }}{{ fld('bank_account_holder','Bank Account Holder') }}
+{{ fld('bank_address','Bank Address') }}{{ fld('bank_number','Bank Number') }}{{ fld('aba_number','ABA Number') }}
+{{ fld('sort_code_bic','Sort Code / BIC') }}{{ fld('fax_tax_info','Fax / Tax Info') }}{{ fld('csir_lab_no','CSIR Lab No') }}
+{{ fld('dst_lab_no','DST Lab No') }}{{ fld('moes_lab_no','MoES Lab No') }}{{ fld('csir_amount','CSIR Amount','number') }}
+{{ fld('dst_amount','DST Amount','number') }}{{ fld('moes_amount','MoES Amount','number') }}<div></div>
+{{ fld('invoice_number','Invoice Number','text','s2') }}{{ fld('invoice_date','Invoice Date','date') }}
+{{ fld('subscription_period','Subscription Period','text','s2') }}{{ fld('budget_head_csir','Budget Head (CSIR)') }}
+{{ fld('currency_type','Currency Type') }}{{ fld('currency_value','Currency Value','number') }}{{ fld('exchange_rate','Exchange Rate (₹ per unit)','number') }}
+{{ fld('gst_rate','GST Rate %','number') }}
+<div><label>GST Treatment</label><select name="gst_treatment">{% for k,v in gst_treatments.items() %}<option value="{{ k }}" {{ 'selected' if rec.gst_treatment==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>Payment Mode</label><select name="payment_mode">{% for k,v in payment_modes.items() %}<option value="{{ k }}" {{ 'selected' if rec.payment_mode==k }}>{{ v }}</option>{% endfor %}</select></div>
+{{ fld('forex_date','Forex Rate Date (if rate proof enclosed)','date') }}{{ fld('series','File series (CSIR / CSIR-LL)') }}{{ fld('pr_date','PR Date','date') }}
+{{ fld('es_number','ES Number','text','s2') }}{{ fld('es_date','ES Date','date') }}
+{{ fld('agreement_period','Agreement Period (printed on the note)','text','s3') }}
+<div class="chk"><input type="checkbox" id="most_urgent" name="most_urgent" {{ 'checked' if rec.most_urgent }}><label for="most_urgent" style="margin:0">Mark note “Most Urgent”</label></div>
+<div class="s2"><label>Notes (kept in database only)</label><input name="notes" value="{{ rec.notes or '' }}"></div></div>
+
+<h2 style="margin-top:22px">ES budget table <span class="mute small">(printed in the Office Memorandum)</span></h2>
+<table><thead><tr><th style="width:100px">Part</th><th>No. of Instt.</th><th>Subscription period</th><th class="n" style="width:140px">Amount (without GST)</th><th style="width:50px"></th></tr></thead><tbody id="lines-body"></tbody></table>
+<div class="actions" style="margin-top:8px"><button type="button" class="btn sec" id="add-line">+ Add row</button><button type="button" class="btn sec" id="sum-lines">Fill part amounts / labs from these rows</button></div>
+<script type="application/json" id="lines-json">{{ lines|tojson }}</script><script type="application/json" id="pubs-json">{{ publishers_json|safe }}</script>
+
+<h2 style="margin-top:22px">ES tables copied into the OM <span class="mute small">(the first table of the ES + the payment plan table, printed as they are)</span></h2>
+<p class="small mute" id="est-intro">{% if es_tables %}Copied from the ES{% if sources.get('es_tables') %} ({{ sources['es_tables'] }}){% endif %}.{% else %}Nothing was copied automatically.{% endif %} The OM prints the main table of the ES and the payment plan table of the part being made. If a table is missing or cut wrongly, mark it yourself on the ES page below.</p>
+<div class="estbox"><div class="estrow"><b>Print in the OM as:</b>
+<label class="chk" style="margin:0"><input type="radio" name="es_mode" value="picture" {{ 'checked' if es_tables and es_tables.mode=='picture' }} {{ 'disabled' if not (es_tables and es_tables.main.image) }}> Picture cut from the ES (exact)</label>
+<label class="chk" style="margin:0"><input type="radio" name="es_mode" value="text" {{ 'checked' if es_tables and es_tables.mode!='picture' }} {{ 'disabled' if not (es_tables and es_tables.main.rows) }}> Typed table (editable below)</label></div>
+{% if not (es_tables and es_tables.main.image) %}<p class="small mute" style="margin:6px 0 0">The picture option needs a picture of the ES tables. {% if hub_link and hub_link.compare_url %}<a href="{{ hub_link.compare_url }}">Attach the signed ES scan here</a> and the pictures are cut automatically{% else %}Use "Re-read the tables from the stored ES" under Source documents, or the "Mark the tables" tool below{% endif %}.</p>{% endif %}</div>
+<div class="estbox" id="est-main" data-image="{{ (es_tables.main.image if es_tables) or '' }}"><h3>Main table (first table of the ES)</h3>
+<div class="estimg">{% if es_tables and es_tables.main.image %}<img class="estpic" src="{{ url_for('es_image', p=es_tables.main.image) }}" alt="main table from the ES">{% else %}<span class="mute small">No picture yet.</span>{% endif %}</div>
+{% if es_tables and es_tables.main.rows %}<details {{ 'open' if es_tables.mode!='picture' }}><summary>Typed table</summary>{{ est_table(es_tables.main.rows) }}
+<label>Text under the main table</label><textarea class="note" rows="2" id="est-main-note">{{ es_tables.main_note }}</textarea></details>
+{% else %}<textarea class="note" rows="1" id="est-main-note" hidden>{{ es_tables.main_note if es_tables }}</textarea>{% endif %}</div>
+<div id="est-plans">{% for p in (es_tables.plans if es_tables else []) %}<div class="estbox est-plan" data-image="{{ p.image or '' }}"><div class="estrow"><h3 style="margin:0">Payment plan table</h3>
+<label style="margin:0">for part</label><select class="est-part"><option value="">(choose)</option>{% for k in ['CSIR','DST','MoES'] %}<option {{ 'selected' if p.part==k }}>{{ k }}</option>{% endfor %}</select>
+<input type="text" class="est-title" value="{{ p.title }}" placeholder="heading as in the ES (typed version only)" style="flex:1;min-width:220px"></div>
+<div class="estimg">{% if p.image %}<img class="estpic" src="{{ url_for('es_image', p=p.image) }}" alt="payment plan from the ES">{% endif %}</div>
+{% if p.rows %}<details {{ 'open' if es_tables.mode!='picture' }}><summary>Typed table</summary>{{ est_table(p.rows) }}<label>Text under this table</label><textarea class="note" rows="2">{{ p.note }}</textarea></details>
+{% else %}<textarea class="note" rows="1" hidden>{{ p.note }}</textarea>{% endif %}</div>{% endfor %}</div>
+{% if es_doc_id %}
+<details class="estbox" id="est-mark" data-doc="{{ es_doc_id }}" {{ 'open' if not (es_tables and es_tables.main.image) }}><summary><b>Mark the tables on the ES page myself</b></summary>
+<p class="small mute">Drag a rectangle around the table on the page (include the line printed under it if you want it), then press the button for what it is. Do it again to replace.</p>
+<div class="estpage" id="est-page"><img id="est-page-img" src="{{ url_for('doc_page_image', did=es_doc_id, n=0) }}" alt="ES page 1" draggable="false"><div id="est-rect" hidden></div></div>
+<div class="actions" style="margin-top:8px"><button type="button" class="btn sec" id="est-use-main">Use as the MAIN table (first table)</button>
+<span class="estrow"><button type="button" class="btn sec" id="est-use-plan">Use as the PAYMENT PLAN table for</button><select id="est-plan-part"><option>CSIR</option><option>DST</option><option>MoES</option></select></span>
+<span class="small" id="est-mark-msg"></span></div></details>
+{% endif %}
+<input type="hidden" name="es_tables_json" id="es_tables_json" value="{{ es_tables_json }}">
+<input type="hidden" name="use_es_tables_present" value="1">
+<div class="chk" style="margin-top:6px"><input type="checkbox" id="use_es_tables" name="use_es_tables" value="1" {{ 'checked' if rec.get('use_es_tables',1) not in (0,'0') }}><label for="use_es_tables" style="margin:0">Print these ES tables in the OM (untick to use the computed tables)</label></div>
+
+<details style="margin-top:14px"><summary>Manual overrides of computed amounts (leave empty normally)</summary><div class="grid">
+<div><label>GST in currency</label><input name="ov_gst_fc" value="{{ rec.overrides.get('gst_fc','') if rec.overrides }}" placeholder="auto"></div>
+<div><label>Main in ₹</label><input name="ov_main_inr" value="{{ rec.overrides.get('main_inr','') if rec.overrides }}" placeholder="auto"></div>
+<div><label>GST in ₹</label><input name="ov_gst_inr" value="{{ rec.overrides.get('gst_inr','') if rec.overrides }}" placeholder="auto"></div>
+<div><label>Total in ₹</label><input name="ov_total_inr" value="{{ rec.overrides.get('total_inr','') if rec.overrides }}" placeholder="auto"></div></div></details>
+
+<div class="card" style="margin:18px 0 0;background:var(--card)"><h2>Computed figures (live)</h2><div id="preview"></div></div>
+
+<div class="chk" style="margin-top:14px"><input type="checkbox" name="update_publisher" id="upd"><label for="upd" style="margin:0">Also update the publisher master with these bank details</label></div>
+<div class="actions"><button name="action" value="save" class="btn sec" style="background:transparent">Save to database</button>
+<button name="action" value="generate">Save &amp; generate PR files</button></div></form></div>
+
+{% if record_id %}
+<div class="card" id="files"><h2>Generated PR files</h2>
+{% if record_id %}<p><a class="btn" href="{{ url_for('record_editor', rid=record_id) }}">✎ Edit the document wording and tables…</a></p>{% endif %}
+{% if generated %}<table><tr><th>When</th><th>Part</th><th>Script (editable)</th><th>Note</th><th></th></tr>
+{% for g in generated %}<tr><td>{{ g.generated_at }}</td><td>{{ g.part }}</td><td><code>{{ g.py_path }}</code></td><td class="small">{{ g.note }}</td>
+<td>{% if g.pdf_path %}<a href="{{ url_for('file_download',gid=g.id,kind='pdf') }}" target="_blank">PDF</a> · {% endif %}<a href="{{ url_for('file_download',gid=g.id,kind='py') }}">.py</a></td></tr>{% endfor %}</table>
+{% else %}<p class="mute">Nothing generated yet.</p>{% endif %}
+<form method="post" action="{{ url_for('record_generate',rid=record_id) }}" class="actions"><button>Regenerate from database values</button>
+<span class="small mute" style="align-self:center">Regenerating archives any hand-edited script to <code>_history/</code> first.</span></form></div>
+<div class="card"><h2>Source documents</h2>{% if docs %}<ul>{% for d in docs %}<li>{{ d.kind }} — <a href="{{ url_for('doc_download',did=d.id) }}" target="_blank">{{ d.original_name }}</a>{% if d.model_used %} <span class="mute small">(read by {{ d.model_used }})</span>{% endif %}</li>{% endfor %}</ul>
+{% if docs|selectattr('kind','equalto','ES')|list %}<form method="post" action="{{ url_for('record_reread_tables',rid=record_id) }}" class="actions" style="margin-top:6px"><button class="btn sec" style="background:transparent">Re-read the tables from the stored ES</button><span class="small mute" style="align-self:center">Replaces the copied tables above (the old ones stay in the change history).</span></form>{% endif %}
+{% else %}<p class="mute">None attached.</p>{% endif %}</div>
+{% if audit %}<div class="card"><details><summary>Change history ({{ audit|length }} entries)</summary><table><tr><th>When</th><th>Action</th><th>Field</th><th>Old</th><th>New</th></tr>
+{% for a in audit %}<tr><td>{{ a.ts }}</td><td>{{ a.action }}</td><td>{{ a.field or '' }}</td><td class="small">{{ (a.old_value or '')[:80] }}</td><td class="small">{{ ((a.new_value or '')[:80]) if a.action!='insert' else '(created)' }}</td></tr>{% endfor %}</table></details></div>{% endif %}
+<div class="card"><form method="post" action="{{ url_for('record_delete',rid=record_id) }}" onsubmit="return confirm('Hide this record? It stays in the database and can be restored.')"><button class="btn danger">Hide record</button> <span class="small mute">Records are never erased - this only hides it from the lists.</span></form></div>
+{% endif %}
+<script src="{{ url_for('static',filename='form.js') }}"></script>
+{% endblock %}

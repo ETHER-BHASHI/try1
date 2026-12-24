@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block body %}
+<h1>Create the Payment Release</h1>
+<p class="mute" style="margin-top:0">From ES <b>{{ es.es_number }}</b> · {{ es.publisher or es.vendor }}</p>
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:760px">
+{% if pub %}<p>Publisher matched in the PR list: <b>{{ pub.name }}</b> (Pub ID {{ pub.pub_id }}). Its bank details are used.</p>
+ <label class="mute">Not the right publisher? Choose another:</label><br>
+ <select name="pub_id"><option value="">Keep {{ pub.name }}</option>{% for p in pubs %}<option value="{{ p.pub_id }}">{{ p.name }}</option>{% endfor %}</select>
+{% else %}<p class="flash error">“{{ es.publisher or es.vendor }}” is not in the PR publishers list yet. Pick the publisher it should be, or add it as new.</p>
+ <select name="pub_id"><option value="">— choose existing —</option>{% for p in pubs %}<option value="{{ p.pub_id }}">{{ p.name }}</option>{% endfor %}</select>
+ <p class="mute">…or add as a new publisher named<br><input name="new_publisher" value="{{ es.publisher or es.vendor }}" size="46" style="font:inherit;padding:6px"></p>
+ <label><input type="checkbox" name="remember" value="1" checked> Remember this name for next time</label>{% endif %}
+{% if preview %}<h2 style="margin-top:16px">What will be carried over</h2>
+<table style="border-collapse:collapse">{% for k,l in [('year','Year'),('invoice_number','Invoice'),('invoice_date','Invoice date'),('currency_type','Currency'),('exchange_rate','Exchange rate'),('gst_rate','GST %'),('gst_treatment','GST treatment'),('payment_mode','Payment mode'),('subscription_period','Subscription period'),('csir_amount','CSIR amount'),('dst_amount','DST amount'),('moes_amount','MoES amount')] %}{% if preview[k] not in ('',None) %}<tr><td class="mute" style="padding:2px 14px 2px 0">{{ l }}</td><td>{{ preview[k] }}</td></tr>{% endif %}{% endfor %}</table>
+{% if preview.notes %}<p class="mute">{{ preview.notes }}</p>{% endif %}{% endif %}
+<h2 style="margin-top:16px">Signed ES scan <small class="mute">(optional)</small></h2>
+<p class="mute" style="margin-top:0">Attach it now and its main table and payment-plan table are copied into the Office Memorandum exactly as printed. You can also do this later from the PR page.</p>
+<input type="file" name="es_scan" accept="application/pdf"><br><br>
+<button class="btn">Create Payment Release →</button> <a class="btn ghost" href="/">Cancel</a>
+</form>{% endblock %}

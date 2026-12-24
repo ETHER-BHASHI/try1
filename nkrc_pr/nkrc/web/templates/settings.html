@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block body %}
+<div class="card"><h1>Settings</h1><p class="sub">Database: <code>{{ db_path }}</code> · PR scripts: <code>{{ es_root }}</code>. Each block is JSON - keep the structure, change the values.</p>
+<form method="post">
+<h2>Ollama</h2><p class="small mute">Leave <code>text_model</code> / <code>vision_model</code> empty to pick automatically from the installed models (scanned PDFs need a vision model, e.g. <code>qwen2.5vl:7b</code>).</p><textarea class="json" name="ollama">{{ data.ollama }}</textarea>
+<h2 style="margin-top:16px">Organisation / forms (bank letters, Annexure, Form A2)</h2><textarea class="json" name="org" style="min-height:330px">{{ data.org }}</textarea>
+<h2 style="margin-top:16px">Signatories</h2><textarea class="json" name="signatories" style="min-height:120px">{{ data.signatories }}</textarea>
+<h2 style="margin-top:16px">Parts (budget heads and wording for CSIR / DST / MoES)</h2><textarea class="json" name="parts" style="min-height:300px">{{ data.parts }}</textarea>
+<div class="actions"><button>Save settings</button></div></form></div>{% endblock %}

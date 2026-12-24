@@ -1,0 +1,72 @@
+{% extends 'base.html' %}{% block body %}
+<style>
+.ed-grp{margin:14px 0}.ed-grp summary{cursor:pointer;font-weight:600;padding:8px 0}
+.ed-row{display:grid;grid-template-columns:170px 1fr;gap:8px;margin:6px 0;align-items:start}
+.ed-row label{font-size:12px;opacity:.75;word-break:break-all}
+.ed-row textarea{width:100%;min-height:38px;font:13px/1.4 inherit;resize:vertical}
+.ed-row.ch textarea{border-color:#d29a2e}
+.ed-tools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.ed-tbl{border-collapse:collapse;margin:6px 0;width:100%}.ed-tbl td{border:1px solid #666;padding:0;vertical-align:top}
+.ed-tbl textarea{width:100%;min-height:34px;border:0;background:transparent;color:inherit;font:12px/1.3 inherit;resize:vertical}
+.ed-tbl td.hd textarea{font-weight:700}.sticky{position:sticky;bottom:0;padding:10px 0;background:var(--bg,#111);display:flex;gap:8px;flex-wrap:wrap;z-index:5}
+@media(max-width:700px){.ed-row{grid-template-columns:1fr}}
+</style>
+<div class="card"><h1>Document editor · {{ rec.publisher_name or ('PR #' ~ rid) }} · {{ rec.year }}</h1>
+<p class="sub">Change any sentence of any page, and add or remove rows and columns of the ES tables printed in the Office Memorandum. <b>Save &amp; regenerate</b> rewrites the PR script and the PDF. Changed entries are marked amber; changes apply to this PR only. Placeholders such as <code>{total_inr}</code> are filled from the data - keep them where the number should appear.</p>
+<p><a href="{{ url_for('record_edit', rid=rid) }}">← back to the record</a>
+{% for g in gens %}{% if g.pdf_path and loop.first %} · <a target="_blank" href="{{ url_for('file_download', gid=g.id, kind='pdf') }}">open latest PDF</a>{% endif %}{% endfor %}</p></div>
+
+<form method="post" id="edform">
+<input type="hidden" name="tables_json" id="tables_json">
+<div class="card"><h2>ES tables in the Office Memorandum</h2>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="print_typed" value="1" style="width:auto" {{ 'checked' if tables.mode!='picture' }}> Print these typed tables (untick to print the scanned picture instead)</label>
+<div id="tbls"></div>
+<div class="ed-tools"><button type="button" class="btn sec" id="addplan">+ Add a payment-plan table</button></div></div>
+
+<div class="card"><h2>Wording of every page</h2>
+<div class="ed-tools"><input type="search" id="fq" placeholder="Find a sentence or key…" style="max-width:340px"></div>
+{% for gname, items in groups.items() %}
+<details class="ed-grp" {{ 'open' if items|selectattr('changed')|list }}><summary>{{ gname }} <span class="mute small">({{ items|length }})</span></summary>
+{% for it in items %}<div class="ed-row {{ 'ch' if it.changed }}" data-find="{{ (it.key ~ ' ' ~ it.value)|lower }}"><label>{{ it.key }}{% if it.is_list %}<br><span class="mute">one per line{% if '|' in it.default %}, columns split by |{% endif %}</span>{% endif %}</label>
+<div><textarea name="t__{{ it.key }}" data-def="{{ it.default }}" rows="{{ [2, (it.value|length // 90) + 1 + it.value.count('\n')]|max }}">{{ it.value }}</textarea>
+<button type="button" class="btn sec small" onclick="var t=this.previousElementSibling;t.value=t.dataset.def;this.closest('.ed-row').classList.remove('ch')">reset to default</button></div></div>{% endfor %}</details>
+{% endfor %}</div>
+<div class="sticky"><button name="action" value="save" class="btn sec">Save</button><button name="action" value="generate">Save &amp; regenerate PDF</button></div>
+</form>
+<script>
+var T={{ tables|tojson }};T.plans=T.plans||[];T.main=T.main||{rows:[]};T.main.rows=T.main.rows||[];
+function ncols(rows){var m=0;rows.forEach(function(r){var n=0;r.forEach(function(c){n+=c.cs||1});m=Math.max(m,n)});return m}
+function locate(row,k){var n=0;for(var i=0;i<row.length;i++){var cs=row[i].cs||1;if(k<n+cs)return i;n+=cs}return row.length-1}
+function addCol(rows,k){rows.forEach(function(r){if(!r.length){r.push({t:''});return}var i=locate(r,k);if((r[i].cs||1)>1)r[i].cs++;else r.splice(i+1,0,{t:'',cs:1,rs:1})})}
+function delCol(rows,k){rows.forEach(function(r){if(!r.length)return;var i=locate(r,k);if((r[i].cs||1)>1)r[i].cs--;else r.splice(i,1)})}
+function addRow(rows,k){var n=Math.max(ncols(rows),1),r=[];for(var i=0;i<n;i++)r.push({t:'',cs:1,rs:1});rows.splice(k+1,0,r)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function drawOne(rows,title,key){
+  var h='<h3>'+title+'</h3><div class="ed-tools"><button type="button" class="btn sec small" data-a="row">+ row at end</button><button type="button" class="btn sec small" data-a="col">+ column at end</button><button type="button" class="btn sec small" data-a="delrow">− last row</button><button type="button" class="btn sec small" data-a="delcol">− last column</button>'+(key.indexOf('plan')===0?'<button type="button" class="btn sec small" data-a="rmtable">remove this table</button>':'')+'</div><table class="ed-tbl" data-k="'+key+'">';
+  rows.forEach(function(r,ri){h+='<tr>';r.forEach(function(c,ci){h+='<td colspan="'+(c.cs||1)+'" rowspan="'+(c.rs||1)+'" class="'+(c.b?'hd':'')+'"><textarea data-r="'+ri+'" data-c="'+ci+'">'+esc(c.t)+'</textarea></td>'});h+='<td style="width:1%;border:0"><button type="button" class="btn sec small" title="add a row below" data-a="rowat" data-r="'+ri+'">+↓</button><button type="button" class="btn sec small" title="delete this row" data-a="rowdel" data-r="'+ri+'">×</button></td></tr>'});
+  return h+'</table>'}
+function draw(){var h=drawOne(T.main.rows,'Main table (first table of the ES)','main');
+  T.plans.forEach(function(p,i){p.rows=p.rows||[];h+='<div class="ed-tools"><label style="margin:0">Part</label><select data-pp="'+i+'">'+['','CSIR','DST','MoES'].map(function(x){return '<option'+(x==p.part?' selected':'')+'>'+x+'</option>'}).join('')+'</select><input data-pt="'+i+'" value="'+esc(p.title)+'" placeholder="heading" style="flex:1;min-width:200px"></div>'+drawOne(p.rows,'Payment plan table '+(i+1),'plan'+i)});
+  h+='<label>Note under the main table</label><textarea id="mnote" rows="2" style="width:100%">'+esc(T.main_note||'')+'</textarea>';
+  document.getElementById('tbls').innerHTML=h;
+  if(!T.main.rows.length){document.getElementById('tbls').insertAdjacentHTML('afterbegin','<p class="mute">No typed table yet - use “+ row” and “+ column” to start one.</p>')}}
+function rowsOf(k){return k==='main'?T.main.rows:T.plans[parseInt(k.slice(4))].rows}
+document.getElementById('tbls').addEventListener('input',function(e){var t=e.target;
+  if(t.tagName==='TEXTAREA'&&t.dataset.r!=null){var k=t.closest('table').dataset.k;rowsOf(k)[+t.dataset.r][+t.dataset.c].t=t.value}
+  else if(t.id==='mnote')T.main_note=t.value;else if(t.dataset.pt!=null)T.plans[+t.dataset.pt].title=t.value});
+document.getElementById('tbls').addEventListener('change',function(e){if(e.target.dataset.pp!=null)T.plans[+e.target.dataset.pp].part=e.target.value});
+document.getElementById('tbls').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!b.dataset.a)return;
+  var tb=b.closest('.ed-tools')?b.closest('.ed-tools').nextElementSibling:null,t=b.closest('table');
+  if(!t){var n=b.closest('.ed-tools').nextElementSibling;t=n&&n.tagName==='TABLE'?n:null}
+  var k=t?t.dataset.k:'main',rows=rowsOf(k),a=b.dataset.a;
+  if(a==='row')addRow(rows,rows.length-1);else if(a==='col')addCol(rows,Math.max(ncols(rows)-1,0));
+  else if(a==='delrow')rows.pop();else if(a==='delcol')delCol(rows,Math.max(ncols(rows)-1,0));
+  else if(a==='rowat')addRow(rows,+b.dataset.r);else if(a==='rowdel')rows.splice(+b.dataset.r,1);
+  else if(a==='rmtable')T.plans.splice(parseInt(k.slice(4)),1);
+  draw()});
+document.getElementById('addplan').onclick=function(){T.plans.push({part:'',title:'',rows:[[{t:'',cs:1,rs:1},{t:'',cs:1,rs:1}]],note:'',image:''});draw()};
+document.getElementById('edform').addEventListener('submit',function(){document.getElementById('tables_json').value=JSON.stringify(T)});
+document.querySelectorAll('.ed-row textarea').forEach(function(t){t.addEventListener('input',function(){t.closest('.ed-row').classList.add('ch')})});
+document.getElementById('fq').addEventListener('input',function(e){var q=e.target.value.toLowerCase();document.querySelectorAll('.ed-row').forEach(function(r){r.style.display=!q||r.dataset.find.indexOf(q)>=0?'':'none'});if(q)document.querySelectorAll('.ed-grp').forEach(function(g){g.open=true})});
+draw();
+</script>{% endblock %}

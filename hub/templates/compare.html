@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<h1>ES ↔ PR check</h1>
+<p class="mute" style="margin-top:0"><a href="/es/result/{{ es.id }}">ES {{ es.es_number }}</a> &nbsp;↔&nbsp; <a href="/pr/record/{{ pr.id }}">PR #{{ pr.id }}</a></p>
+<form method="post" action="/hub/pr/{{ pr.id }}/tables-from-es" style="margin:0 0 12px"><button class="btn sm">Use the ES's own tables in the Office Memorandum</button> <span class="mute">replaces a picture of the ES with real tables built from the ES data</span></form>
+<form method="post" action="/hub/pr/{{ pr.id }}/attach-es" enctype="multipart/form-data" class="card" style="margin:0 0 12px">
+<b>Signed ES scan</b> <span class="mute">— attach it to be able to print a <i>picture cut from the ES</i> in the Office Memorandum instead of the real tables (the real tables stay as the default).</span><br>
+<input type="file" name="es_scan" accept="application/pdf" required> <button class="btn sm">Attach and cut the pictures</button></form>
+<div class="card"><table style="width:100%;border-collapse:collapse"><thead><tr><th align=left>Field</th><th align=left>Expenditure Sanction</th><th align=left>Payment Release</th><th></th></tr></thead><tbody>
+{% for l,a,b,ok in rows %}<tr style="border-top:1px solid var(--line)"><td style="padding:7px" class="mute">{{ l }}</td><td>{{ a or '–' }}</td><td>{{ b or '–' }}</td><td>{% if ok %}<span style="color:var(--ok)">✓</span>{% else %}<b style="color:var(--warn)">differs</b>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p class="mute">Differences are not errors by themselves (an ES can be revised, or an invoice split), but they are worth a look before the PR is sent.</p>
+{% endblock %}
